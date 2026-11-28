@@ -127,8 +127,8 @@ test('48 V single-channel BLAC example with inner-layer current sharing (8 layer
   const k = L.PCB.cuKeys(B)[5];['PH_U', 'PH_V', 'PH_W'].forEach(n => assert.ok(B.layers[k + '.cu'].filter(p => p.fill && p.net === n).length > 100, n + ' fill on ' + k));
 });
 
-test('48 V single-channel BLAC example for 6 A (8 layers, 84 × 66): right-sized parts — six FETs, 2010 shunts, one bulk cap, 16-pin output connector — and a clean restore', () => {
-  const L = load();const S = L.SNAP_B48A6;assert.equal(S.meta.W, 84);assert.equal(S.meta.H, 66);assert.equal(S.plan.blocks.find(b => b.type === 'gdrv3').params.i, 6);
+test('48 V single-channel BLAC example for 6 A (8 layers, 80 × 62): right-sized parts — six FETs, 2010 shunts, one bulk cap, 16-pin output connector — and a clean restore', () => {
+  const L = load();const S = L.SNAP_B48A6;assert.equal(S.meta.W, 80);assert.equal(S.meta.H, 62);assert.equal(S.board.W, 80);assert.equal(S.board.H, 62);assert.equal(S.plan.blocks.find(b => b.type === 'gdrv3').params.i, 6);
   const r0 = L.NEWPROJ.build(JSON.parse(JSON.stringify(S.plan)));const by = v => r0.parts.filter(c => c.val === v);
   assert.equal(by('NVTFS6H850N').length, 6);const sh = r0.parts.filter(c => /전류 션트/.test(c.desc || ''));assert.equal(sh.length, 3);sh.forEach(c => { assert.equal(c.val, '10mΩ');assert.equal(c.fp, '2010');assert.match(c.desc, /상시 6 A에서 60 mV · 0.36 W/); });
   assert.equal(r0.parts.filter(c => /DC 링크 벌크/.test(c.desc || '')).length, 1);const jo = by('ECU-OUT');assert.equal(jo.length, 1);assert.equal(Object.keys(jo[0].pinNames).length, 16);
@@ -139,9 +139,9 @@ test('48 V single-channel BLAC example for 6 A (8 layers, 84 × 66): right-sized
   ['PH_U', 'PH_V', 'PH_W'].forEach(n => { const w = B.powerReport.nets.find(x => x.net === n);assert.ok(w.need < 1.5 && w.width > 5, `${n} ${w.width} / ${w.need}`); });
 });
 
-test('48 V single-channel BLAC example for 6 A, double-sided (8 layers, 80 × 62, 29 parts on the bottom) restores clean', () => {
-  const L = load();const S = L.SNAP_B48A6D;assert.equal(S.meta.W, 80);assert.equal(S.meta.H, 62);assert.equal(S.plan.underKeep, true);
-  const { B, r } = restorePlanSnap(L, S);assert.equal(r.missing.length, 0);assert.equal(B.comps.length, 113);assert.equal(B.comps.filter(c => c.side === 'B').length, 29);
+test('48 V single-channel BLAC example for 6 A, double-sided (8 layers, 78 × 60, 33 parts on the bottom) restores clean', () => {
+  const L = load();const S = L.SNAP_B48A6D;assert.equal(S.meta.W, 78);assert.equal(S.meta.H, 60);assert.equal(S.board.W, 78);assert.equal(S.board.H, 60);assert.equal(S.plan.cohesion, 2);assert.equal(S.plan.underKeep, true);
+  const { B, r } = restorePlanSnap(L, S);assert.equal(r.missing.length, 0);assert.equal(B.comps.length, 113);assert.equal(B.comps.filter(c => c.side === 'B').length, 33);
   assert.equal(L.PCBEDIT.drc(B).length, 0);assert.equal(L.PCBEDIT.ratsnest(B).length, 0);assert.ok(B.powerReport.nets.every(n => n.ok));assert.equal(B.powerReport.viaChk.filter(v => !v.ok).length, 0);
   assert.ok(B.comps.filter(c => /NVTFS6H850N|AMT49100|ECU-/.test(c.val)).every(c => c.side !== 'B'));
   const sd = c => c.side === 'B' ? 'B' : 'T';const ics = B.comps.filter(c => /A81481|AMT49100|TC364/.test(c.val));

@@ -1,4 +1,4 @@
-# 48 V BLAC 단일 채널 · A81481 · 6 A · 8층 84 × 66 mm
+# 48 V BLAC 단일 채널 · A81481 · 6 A · 8층 80 × 62 mm
 
 [20 A 예제](../48v-blac-single-8L-a81481-inner/)와 같은 구조를 상전류 6 A(상시)로 줄인 보드입니다. 부품 113개, 단면 배치.
 
@@ -14,14 +14,18 @@
 
 ## 결과
 - 미연결 0 · DRC 0 · 비아 전류 미달 없음
-- 상 폭 PH_U 13.0 · PH_V 12.5 · PH_W 13.0 mm (필요 1.17 mm), 평면 온도 상승 +48 V +1.2 °C · GND +0.4 °C
+- 상 폭 PH_U 11.2 · PH_V 11.4 · PH_W 12.8 mm (필요 1.17 mm), 평면 온도 상승 +48 V +1.4 °C · GND +0.4 °C
+- 자동 배선만으로 통과 (오케스트레이션 처방 0건), 배선 약 50 s
 
-## 20 A 보드(82 × 62)보다 작지 않습니다
-면적의 대부분이 전류와 무관합니다(커넥터 · MCU 144핀 · PMIC · 드라이버). 더 작은 크기는 통과하지 못했습니다(시드 1): 80 × 64 미연결 0이나 간격 오류 1건, 82 × 64 미연결 4, 78 × 62 · 76 × 60 · 74 × 62 미연결 3–7(주로 게이트 구동 넷). 출력 커넥터를 12핀으로 더 줄이고 통로를 좁힌 변형도 시험했으나 72 × 62에서 미연결 4건이라 쓰지 않았습니다.
+## 크기
+- v1.136까지는 84 × 66이 최소였습니다. 80 × 62는 미연결 0이었지만 "PH_ISNS_U_AMP ↔ GND 간격 0.10 mm" 1건으로 탈락했는데, 전력 패드 안 비아를 0.6 mm로 키울 때 다른 층의 배선을 검사하지 않던 버그였습니다 (v1.137에서 수정). 면적 −10.5 %.
+- 20 A 보드의 실제 최소는 단면 85 × 62입니다 ("82 × 62 내층 공유" 예제의 실제 외곽은 90.5 × 68.5). 6 A는 그보다 5.9 % 작습니다.
+- 결과는 시드에 따라 갈립니다: 80 × 62에서 시드 1 통과 · 시드 2 미연결 2 · 시드 3 미연결 6 (시드 2 · 3은 수정 전 측정). 78 × 62는 미연결 10 (응집 2단계로는 2).
+- 면적의 대부분은 전류와 무관합니다 (커넥터 1148 · MCU 567 · PMIC 303 mm², 부품 면적 합 3016 mm²).
 
-## 만든 방법 (v1.135.0)
+## 만든 방법 (v1.137.0)
 ```
-node scripts/pcbrun.cjs --plan examples/48v-blac-single-8L-a81481-6A/plan.json --w 84 --h 66 --snap --kicad --shots \
-  --cmds "board layers 8; board size 84 66 --anchor center; reset --strategy compact --seed 1; route; route --ai --agents --rules --noRoute --steps 12"
+node scripts/pcbrun.cjs --plan examples/48v-blac-single-8L-a81481-6A/plan.json --snap --kicad --shots \
+  --cmds "board layers 8; board size 80 62 --anchor center; reset --strategy compact --seed 1; route; route --ai --agents --rules --noRoute --steps 12"
 ```
-앱에서는 [파일 불러오기] → "예제: 48 V BLAC 단일 · 6 A 84 × 66".
+앱에서는 [파일 불러오기] → "예제: 48 V BLAC 단일 · 6 A 80 × 62".

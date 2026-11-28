@@ -36,3 +36,17 @@ test('shape boxes are exact (a thin fill strip no longer claims a square as wide
     assert.ok(Math.abs(fast - gen) < 1e-6, `gap ${fast} vs ${gen}`); }
   assert.equal(AUTOROUTE.shapeGap(R(0, 0, 1, 1), R(3, 0, 1, 1)), 1);assert.equal(AUTOROUTE.shapeGap(R(0, 0, 1, 1), R(1.5, 0, 1, 1)), -0.5);assert.ok(Math.abs(AUTOROUTE.shapeGap(R(0, 0, 1, 1), R(5, 6, 1, 1)) - 5) < 1e-9);
 });
+
+test('power pad vias: a small fan-out via in a power pad is enlarged to the power size only when no other net\'s copper is next to it on any layer (the barrel goes through all of them)', () => {
+  const L = load();const { NEWPROJ, BOARDSNAP, PCBEDIT, PCB, AUTOROUTE } = L;
+  const mk = track => { const S = JSON.parse(JSON.stringify(L.SNAP_B48A6));S.seg = [];S.path = [];S.fill = [];S.via = [];S.pours = [];const plan = JSON.parse(JSON.stringify(S.plan));plan.board = { w: S.meta.W, h: S.meta.H };
+    const { B } = NEWPROJ.toBoard(plan, { place: false });BOARDSNAP.apply(B, S);PCBEDIT.rebuildNets(B);
+    const c = B.comps.find(q => q.fp === '1210' && q.pads.some(x => x.net === '+48V'));const p = c.pads.find(q => q.net === '+48V');assert.ok(p.w * p.h >= 2.5); // 1.2 × 2.7 pad: the via grid has a point at the pad centre
+    const v = { x: p.x, y: p.y, d: 0.45, drill: 0.2, net: p.net, auto: true, fan: true };B.vias.push(v);
+    if (track) { const k = PCB.cuKeys(B)[5];const a = (p.ang || 0) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux;const w = Math.min(p.w, p.h) === p.w ? [ux, uy, nx, ny] : [nx, ny, ux, uy]; // offset across the pad's narrow side, run along the long side
+      B.layers[k + '.cu'].push({ t: 'seg', a: [p.x + w[0] * 0.5 - w[2] * 2, p.y + w[1] * 0.5 - w[3] * 2], b: [p.x + w[0] * 0.5 + w[2] * 2, p.y + w[1] * 0.5 + w[3] * 2], w: 0.2, net: 'PH_SDO', auto: true, _side: k }); }
+    PCBEDIT.rebuildNets(B);AUTOROUTE.padVias(B, ['+48V'], { via: { d: 0.6, drill: 0.3 }, pitch: 0.9 });return { B, v }; };
+  const free = mk(false);assert.equal(free.v.d, 0.6);assert.equal(free.v.inpad, true);
+  const near = mk(true);assert.equal(near.v.d, 0.45, 'an inner-layer track 0.175 mm from the small via keeps it small');
+  assert.equal(PCBEDIT.drc(near.B).filter(x => x.code === 'clearance' && x.nets.includes('PH_SDO')).length, 0);
+});
